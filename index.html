@@ -31,24 +31,62 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 .days{grid-template-columns:repeat(15,minmax(0,1fr));gap:1px}.bar{font-size:10px}.d{font-size:10px}
 }
 </style>
-<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Wasatch Snow</h1><small>Wasatch, inches. Past: resort reports where saved, otherwise a model hindcast using the same blend (not measured). Forecast: average of NBM, ECMWF and HRRR, with GFS beyond their range, using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
+<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Wasatch Snow</h1><small>Inches. Past: resort reports where saved, otherwise a model hindcast using the same blend (not measured). Forecast: average of NBM, ECMWF and HRRR, with GFS beyond their range, using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
+<div style="max-width:1200px;margin:auto;padding:0 12px"><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
 <footer>Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
-Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow: <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
+Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
 <script>
-const resorts=[
+const regions={
+wasatch:{label:'Utah: Wasatch + Brian Head',tz:'America/Denver',resorts:[
  {name:'Alta',lat:40.579,lon:-111.632,elev:3200,site:'1308:UT:SNTL'},
- {name:'Snowbird',lat:40.570,lon:-111.655,elev:3200,site:'766:UT:SNTL'},
+ {name:'Snowbird',lat:40.57,lon:-111.655,elev:3200,site:'766:UT:SNTL'},
  {name:'Brighton',lat:40.595,lon:-111.585,elev:3000,site:'366:UT:SNTL'},
  {name:'Solitude',lat:40.615,lon:-111.592,elev:3000,site:'366:UT:SNTL'},
- {name:'Park City',lat:40.622,lon:-111.535,elev:2900,site:'814:UT:SNTL'}];
+ {name:'Park City',lat:40.622,lon:-111.535,elev:2900,site:'814:UT:SNTL'},
+ {name:'Deer Valley',lat:40.622,lon:-111.49,elev:2750,site:'814:UT:SNTL'},
+ {name:'Snowbasin',lat:41.199,lon:-111.87,elev:2700,site:'1300:UT:SNTL'},
+ {name:'Powder Mountain',lat:41.379,lon:-111.78,elev:2600,site:'1300:UT:SNTL'},
+ {name:'Sundance',lat:40.38,lon:-111.6,elev:2400,site:'820:UT:SNTL'},
+ {name:'Beaver Mountain',lat:41.968,lon:-111.544,elev:2600,site:'823:UT:SNTL'},
+ {name:'Brian Head',lat:37.693,lon:-112.85,elev:3200,site:'1154:UT:SNTL'}]},
+north:{label:'Northern Rockies (WY / MT)',tz:'America/Denver',resorts:[
+ {name:'Jackson Hole',lat:43.597,lon:-110.848,elev:2900,site:'689:WY:SNTL'},
+ {name:'Grand Targhee',lat:43.789,lon:-110.929,elev:2900,site:'1082:WY:SNTL'},
+ {name:'Big Sky',lat:45.278,lon:-111.44,elev:2900,site:'590:MT:SNTL'},
+ {name:'Bridger Bowl',lat:45.818,lon:-110.92,elev:2400,site:'365:MT:SNTL'},
+ {name:'Whitefish',lat:48.498,lon:-114.35,elev:1950,site:null}]},
+colorado:{label:'Colorado',tz:'America/Denver',resorts:[
+ {name:'Vail',lat:39.606,lon:-106.355,elev:3300,site:'842:CO:SNTL'},
+ {name:'Beaver Creek',lat:39.57,lon:-106.516,elev:3200,site:'1040:CO:SNTL'},
+ {name:'Breckenridge',lat:39.475,lon:-106.085,elev:3600,site:'531:CO:SNTL'},
+ {name:'Keystone',lat:39.57,lon:-105.94,elev:3400,site:'505:CO:SNTL'},
+ {name:'Arapahoe Basin',lat:39.634,lon:-105.871,elev:3600,site:'505:CO:SNTL'},
+ {name:'Copper Mountain',lat:39.48,lon:-106.155,elev:3500,site:'415:CO:SNTL'},
+ {name:'Winter Park',lat:39.865,lon:-105.777,elev:3300,site:'1186:CO:SNTL'},
+ {name:'Steamboat',lat:40.455,lon:-106.76,elev:3000,site:'709:CO:SNTL'},
+ {name:'Aspen Snowmass',lat:39.19,lon:-106.965,elev:3400,site:'737:CO:SNTL'},
+ {name:'Crested Butte',lat:38.89,lon:-106.95,elev:3300,site:'380:CO:SNTL'},
+ {name:'Telluride',lat:37.92,lon:-107.835,elev:3500,site:'1344:CO:SNTL'}]},
+tahoe:{label:'Sierra (Tahoe + Mammoth)',tz:'America/Los_Angeles',resorts:[
+ {name:'Palisades Tahoe',lat:39.19,lon:-120.265,elev:2500,site:'784:CA:SNTL'},
+ {name:'Northstar',lat:39.255,lon:-120.13,elev:2400,site:'784:CA:SNTL'},
+ {name:'Heavenly',lat:38.92,lon:-119.915,elev:2900,site:'518:CA:SNTL'},
+ {name:'Kirkwood',lat:38.67,lon:-120.075,elev:2700,site:'1067:CA:SNTL'},
+ {name:'Sugar Bowl',lat:39.298,lon:-120.345,elev:2400,site:'428:CA:SNTL'},
+ {name:'Mt. Rose',lat:39.32,lon:-119.885,elev:2800,site:'652:NV:SNTL'},
+ {name:'Mammoth Mountain',lat:37.64,lon:-119.035,elev:3200,site:null}]},
+moab:{label:'Moab (La Sals)',tz:'America/Denver',resorts:[
+ {name:'Gold Basin (La Sals)',lat:38.48,lon:-109.26,elev:3200,site:'1304:UT:SNTL'}]},
+};
+const STATES={UT:'Utah',WY:'Wyoming',MT:'Montana',CO:'Colorado',CA:'California',NV:'Nevada'};
 const best={ncep_nbm_conus:'NBM',ecmwf_ifs025:'ECMWF',gfs_hrrr:'HRRR'};
 const models={...best,gfs_seamless:'GFS',icon_seamless:'ICON',gem_seamless:'GEM'};
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
 const f=v=>v==null?'–':v.toFixed(1);
 
 const day=(t,n=0)=>new Date(Date.parse(t.slice(0,10))+n*864e5).toISOString().slice(0,10);
-const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Denver'});
+let today,tz; // set by the selected region
 const get1=async(site,duration)=>(await get(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${site}&elements=SNWD&duration=${duration}&beginDate=${day(today,-17)}&endDate=${day(today,1)}`))[0].data[0].values.filter(x=>x.value!=null);
 
 async function observed(site){
@@ -85,7 +123,7 @@ function ratio(t,wind){
   return (x+(y-x)*(t-a)/(b-a))*windCut;
 }
 async function forecast(r){
-  const j=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${r.lat}&longitude=${r.lon}&elevation=${r.elev}&daily=snowfall_sum&hourly=precipitation,temperature_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&models=${Object.keys(models)}&past_days=15&forecast_days=15&timezone=America/Denver&precipitation_unit=inch`));
+  const j=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${r.lat}&longitude=${r.lon}&elevation=${r.elev}&daily=snowfall_sum&hourly=precipitation,temperature_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&models=${Object.keys(models)}&past_days=15&forecast_days=15&timezone=${tz}&precipitation_unit=inch`));
   const d=j.daily,h=j.hourly;
   // daily snow = sum of hourly liquid x ratio; null unless the model covers the whole day
   const adjusted=k=>d.time.map((_,i)=>{let total=0;for(let n=i*24;n<i*24+24;n++){
@@ -104,9 +142,14 @@ async function forecast(r){
    rows.map(r=>`<tr class="${r.c||''}"><td>${r.n}</td>${r.v.slice(15).map(x=>`<td>${f(x)}</td>`).join('')}</tr>`).join('')+'</table></div></details>';
   return {past:avg.slice(0,15),avg:avg.slice(15),table};
 }
-(async()=>{
+const pick=document.getElementById('region');
+let loading=0;
+async function show(key){
+  const run=++loading,region=regions[key],out=document.getElementById('out');
+  tz=region.tz;today=new Date().toLocaleDateString('en-CA',{timeZone:tz});
+  out.textContent='Loading…';
   const reports=await get('reports.json').catch(()=>({}));
-  const html=await Promise.all(resorts.map(async r=>{
+  const html=await Promise.all(region.resorts.map(async r=>{
     const o=await observed(r.site).catch(()=>({past:Array(15).fill(null),last:null,asOf:'SNOTEL unavailable',text:''}));
     const t=await forecast(r).catch(e=>({past:Array(15).fill(null),avg:Array(15).fill(null),table:`<p>Forecast unavailable (${e.message})</p>`}));
     // resort report (from update.py) still drives the Last 24 Hours box
@@ -116,11 +159,16 @@ async function forecast(r){
     let n=0;
     t.past=t.past.map((v,i)=>{const x=rep[day(today,i-15)];if(x){n++;return x.snow24}return v});
     const src=n?`${n}/15 past days resort-reported, rest model hindcast`:'past days are model hindcast';
-    return `<section class="card"><h2>${r.name}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • Utah • ${o.text} • ${src}</small>
+    return `<section class="card"><h2>${r.name}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
 <div class="scroll"><div class="tl">${side(t.past,-15,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
 <div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:o.last)}</strong><small>${now?now.time+'<br>Resort reported':o.asOf+'<br>SNOTEL'}</small></div>
 ${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${t.table}</section>`;
   }));
-  document.getElementById('out').innerHTML=html.join('');
-})();
+  if(run===loading)out.innerHTML=html.join(''); // ignore a slower, older selection
+}
+for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
+let saved;try{saved=localStorage.getItem('region')}catch{}
+pick.value=regions[saved]?saved:'wasatch';
+pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pick.value)};
+show(pick.value);
 </script>
