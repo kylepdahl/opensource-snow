@@ -164,7 +164,7 @@ async function show(key){
   tz=region.tz;today=new Date().toLocaleDateString('en-CA',{timeZone:tz});
   out.textContent='Loading…';
   const reports=await get('reports.json').catch(()=>({}));
-  const html=await Promise.all([...region.resorts].sort((a,b)=>IKON.has(b.name)-IKON.has(a.name)).map(async r=>{
+  const html=await Promise.all(region.resorts.map(async r=>{
     const o=await observed(r.site).catch(()=>({past:Array(15).fill(null),last:null,asOf:'SNOTEL unavailable',text:''}));
     const t=await forecast(r).catch(e=>({past:Array(15).fill(null),avg:Array(15).fill(null),table:`<p>Forecast unavailable (${e.message})</p>`}));
     // resort report (from update.py) still drives the Last 24 Hours box
@@ -174,12 +174,17 @@ async function show(key){
     let n=0;
     t.past=t.past.map((v,i)=>{const x=rep[day(today,i-15)];if(x){n++;return x.snow24}return v});
     const src=n?`${n}/15 past days resort-reported, rest model hindcast`:'past days are model hindcast';
-    return `<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
+    const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
 <div class="scroll"><div class="tl">${side(t.past,-15,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
 <div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:o.last)}</strong><small>${now?now.time+'<br>Resort reported':o.asOf+'<br>SNOTEL'}</small></div>
 ${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${t.table}</section>`;
+    return {el,ikon:IKON.has(r.name),next5:sum(t.avg.slice(0,5))??-1};
   }));
-  if(run===loading)out.innerHTML=html.join(''); // ignore a slower, older selection
+  if(run===loading){
+    // Ikon and backcountry: most snow in the next 5 days first; other resorts keep their order after Ikon
+    html.sort((a,b)=>key==='backcountry'?b.next5-a.next5:(b.ikon-a.ikon)||(a.ikon?b.next5-a.next5:0));
+    out.innerHTML=html.map(x=>x.el).join('');
+  } // ignore a slower, older selection
 }
 for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
 let saved;try{saved=localStorage.getItem('region')}catch{}
