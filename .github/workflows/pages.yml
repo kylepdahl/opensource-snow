@@ -1,0 +1,27 @@
+name: update-and-publish
+on:
+  push: {branches: [main]}
+  schedule: [{cron: '30 14,19 * * *'}]  # 7:30am and 12:30pm Mountain Standard Time
+  workflow_dispatch:
+permissions: {contents: write, pages: write, id-token: write}
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: {name: github-pages, url: '${{ steps.deploy.outputs.page_url }}'}
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: main}
+      - name: Save reports and forecasts
+        if: github.event_name != 'push'
+        run: |
+          python3 update.py
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add reports.json forecast_log
+          git diff --cached --quiet || { git commit -m "Daily snow update" && git push; }
+      - run: mkdir site && cp index.html reports.json site/
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - id: deploy
+        uses: actions/deploy-pages@v4

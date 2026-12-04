@@ -1,0 +1,55 @@
+#!/usr/bin/env python3
+"""Run once a day: save resort snow reports (reports.json) and raw model forecasts (forecast_log/)."""
+import datetime as dt, html, json, pathlib, re, urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent
+
+def get(url):
+    req = urllib.request.Request(url, headers={'User-Agent': 'snow-hobby-script'})
+    return urllib.request.urlopen(req, timeout=30).read().decode('utf-8', 'replace')
+
+def alta():
+    page = html.unescape(get('https://www.alta.com/weather'))
+    m = re.search(r'"dated_at":"([^"]+)","last12":"[^"]*","last24":"([^"]*)","base_depth":"([^"]*)",'
+                  r'"storm_total":"[^"]*","year_to_date":"([^"]*)"', page)
+    if not m:
+        raise ValueError('Alta page format changed')
+    when, last24, base, season = m.groups()
+    return {when[:10]: {'time': when[:16], 'snow24': float(last24), 'base': float(base), 'season': float(season)}}
+
+def snowbird():
+    out = {}
+    for r in json.loads(get('https://api.snowbird.com/api/v1/dor/drupal/snow-reports?sort=date&direction=desc')):
+        # newest first, so keep the first report seen for each date
+        out.setdefault(r['date'][:10], {'time': r['date'][:16], 'snow24': r['computed']['24_hour'],
+                                       'base': r['base_depth'], 'season': r['computed']['total']})
+    return out
+
+path = ROOT / 'reports.json'
+saved = json.loads(path.read_text()) if path.exists() else {}
+for name, fetch in (('Alta', alta), ('Snowbird', snowbird)):
+    try:
+        new = fetch()
+        saved.setdefault(name, {}).update(new)
+        latest = max(new)
+        print(name, new[latest])
+    except Exception as e:
+        print(name, 'failed:', e)
+path.write_text(json.dumps(saved, indent=1, sort_keys=True))
+
+# Raw hourly model output, so any snow ratio can be scored against reports later
+log = ROOT / 'forecast_log'
+log.mkdir(exist_ok=True)
+stamp = dt.datetime.now().strftime('%Y-%m-%d_%H%M')
+for name, lat, lon, elev in (('Alta', 40.579, -111.632, 3200), ('Snowbird', 40.570, -111.655, 3200),
+                             ('Brighton', 40.595, -111.585, 3000), ('Solitude', 40.615, -111.592, 3000),
+                             ('Park City', 40.622, -111.535, 2900)):
+    url = (f'https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&elevation={elev}'
+           '&hourly=precipitation,temperature_2m,wind_speed_10m,snowfall'
+           '&models=ncep_nbm_conus,ecmwf_ifs025,gfs_hrrr,gfs_seamless,icon_seamless,gem_seamless'
+           '&forecast_days=15&timezone=America/Denver&precipitation_unit=inch'
+           '&temperature_unit=fahrenheit&wind_speed_unit=mph')
+    try:
+        (log / f'{stamp}_{name.replace(" ", "")}.json').write_text(get(url))
+    except Exception as e:
+        print(name, 'forecast not saved:', e)
