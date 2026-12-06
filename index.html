@@ -1,43 +1,64 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Western Snow</title>
+<title>Western Snow: free 15-day snow forecasts</title>
+<meta name="description" content="Free 15-day snowfall forecasts for ski areas and backcountry zones across the Mountain West.">
 <link rel="icon" href="logo.svg">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Western Snow">
 <style>
-:root{color-scheme:dark;--blue:#3b97dd;--orange:#e8861a;--mute:#aaa}
-body{font:14px system-ui;margin:0;background:#0b0b0b;color:#eee;font-variant-numeric:tabular-nums}
-header,main{max-width:1200px;margin:auto;padding:12px}h1{margin:0;font-size:36px}small{color:var(--mute)}
-.card{background:#1f1f1f;border:1px solid #383838;border-radius:12px;padding:14px;margin-bottom:14px}
-h2{margin:0;font-size:19px;color:var(--blue)}
-.scroll{overflow-x:auto}.tl{display:grid;grid-template-columns:3fr 1.2fr 3fr;gap:6px;min-width:1000px;margin:12px 0 8px}
-.segs{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
-.line{display:flex;align-items:center;gap:8px;font-size:20px;font-weight:700;color:var(--blue);margin-top:6px}
-.line:before,.line:after{content:"";flex:1;border-top:2px solid #555}
-.days{display:grid;grid-template-columns:repeat(15,1fr);gap:2px;text-align:center;margin-top:8px}
-.bar{height:80px;display:flex;flex-direction:column;justify-content:flex-end;font-size:12px;color:var(--blue)}
-.bar i{display:block;background:#2a5878;border-top:2px solid var(--blue);margin-top:3px}
-.hi{color:var(--orange)!important}.bar.hi i{background:#8a5220;border-color:var(--orange)}
-.d{font-size:12px;color:var(--mute);margin-top:4px;line-height:1.4}.we{color:#fff;font-weight:700}
-.now{background:#080808;border-radius:8px;text-align:center;padding:10px}
-.now strong{display:block;font-size:52px;color:var(--blue);margin:16px 0}
-summary{cursor:pointer;color:var(--blue)}.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{padding:5px;text-align:right;border-bottom:1px solid #383838}th:first-child,td:first-child{text-align:left}.avg{font-weight:700}
-footer{max-width:1200px;margin:auto;padding:12px;color:var(--mute);font-size:12px}footer a{color:var(--blue)}
-@media(max-width:700px){
-header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
-.tl{grid-template-columns:minmax(0,1fr);min-width:0;gap:16px}
-.now{order:-1;padding:8px}.now strong{font-size:40px;margin:4px 0}
-.segs{font-size:11px}.line{font-size:17px;gap:4px}
-.days{grid-template-columns:repeat(15,minmax(0,1fr));gap:1px}.bar{font-size:10px}.d{font-size:10px}
-}
-#tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
+:root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8f3;--brand:#2f6df6;--h0:#edf1f8;--h1:#cfe3ff;--h2:#8fd3f4;--h3:#6aa8ff;--h4:#8d6bff;--h5:#d946ef;--h0t:#8a97ad;--h1t:#27507f;--h2t:#0a4a66;--h3t:#fff;--h4t:#fff;--h5t:#fff}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#142038;--ink:#e9eefb;--mute:#93a3c2;--line:#233253;--brand:#6d9bff;--h0:#1a2846;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h5:#d946ef;--h0t:#5f7096;--h1t:#cfe3ff;--h2t:#e8fbff}}
+*{box-sizing:border-box}body{font:15px/1.4 system-ui,-apple-system,sans-serif;margin:0;background:var(--bg);color:var(--ink);font-variant-numeric:tabular-nums}
+a{color:var(--brand)}small{color:var(--mute)}
+.hero{background:linear-gradient(135deg,#0f2b5b,#1b5aa8 55%,#2aa3c9);color:#fff;padding:18px 0 22px}
+.wrap{max-width:980px;margin:auto;padding:0 14px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{border-radius:12px}
+h1{margin:0;font-size:28px;letter-spacing:-.5px}.brand p{margin:2px 0 0;opacity:.85;font-size:14px}
+.picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:13px}
+.picks span{background:#ffffff26;border-radius:999px;padding:5px 12px}.picks b{font-weight:700}
+.picks .lead{background:none;padding:5px 0;opacity:.85}
+.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:14px auto}
+.seg{display:inline-flex;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{font:600 14px system-ui;border:0;background:none;color:var(--mute);padding:7px 16px;border-radius:999px;cursor:pointer}
+.seg button.on{background:var(--brand);color:#fff}
+select{font:15px system-ui;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);max-width:100%}
+.notice{border-left:4px solid #f59e0b;background:var(--card);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:14px}
+.legend{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:0 0 10px;flex-wrap:wrap}
+.legend i{width:26px;height:14px;border-radius:4px;display:inline-block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px #0000000d}
+.top{display:flex;align-items:center;gap:12px}.badge{width:42px;height:42px;border-radius:12px;color:#fff;font-weight:800;display:grid;place-items:center;flex:none;letter-spacing:.5px}
+.nm{flex:1;min-width:0}h2{margin:0;font-size:18px;line-height:1.2}h2 a{color:inherit;text-decoration:none}.nm small{display:block;font-size:12px}
+.big{text-align:right}.big span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
+.big strong{font-size:30px;line-height:1.1;color:var(--brand)}.big em{display:inline-block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--h5);border-radius:999px;padding:2px 8px}
+.facts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--mute)}.facts b{color:var(--ink)}
+.groups{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
+.gh{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:4px}.gh b{color:var(--ink);font-size:13px}
+.cells{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
+.cell{border-radius:8px;text-align:center;padding:5px 0 3px;background:var(--h0);color:var(--h0t)}.cell b{display:block;font-size:15px}.cell i{display:block;font-style:normal;font-size:10px;opacity:.8}
+.h1{background:var(--h1);color:var(--h1t)}.h2{background:var(--h2);color:var(--h2t)}.h3{background:var(--h3);color:var(--h3t)}.h4{background:var(--h4);color:var(--h4t)}.h5{background:var(--h5);color:var(--h5t)}
+.cell.today{outline:2px solid var(--brand);outline-offset:1px}
+details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;color:var(--brand);font-size:14px}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.avg{font-weight:700}
+.ad{margin:0 0 12px;min-height:100px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:12px}
+footer{max-width:980px;margin:18px auto;padding:0 14px;color:var(--mute);font-size:12px}
+@media(max-width:700px){.groups{grid-template-columns:1fr;gap:10px}h1{font-size:23px}.big strong{font-size:26px}.cell b{font-size:16px}.cell{padding:6px 0 4px}}
 </style>
-<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: weighted blend (NBM most, then HRRR, then ECMWF; GFS beyond their range; days 11-15 cut in half), using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
-<div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
-<p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
-<main id="out">Loading…</main>
-<footer><span id="hist"></span> Not affiliated with any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
-Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
+<header class="hero"><div class="wrap">
+ <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><div><h1>Western Snow</h1><p>Free 15-day snow forecasts for the Mountain West</p></div></div>
+ <div class="picks" id="picks"></div>
+</div></header>
+<div class="wrap">
+ <div class="controls">
+  <div class="seg" id="tabs"><button data-tab="resorts">Ski areas</button><button data-tab="backcountry">Backcountry</button></div>
+  <select id="region" aria-label="Region"></select>
+  <select id="sort" aria-label="Sort"><option value="snow">Most snow, next 5 days</option><option value="name">Name</option><option value="ikon">Ikon Pass areas first</option></select>
+ </div>
+ <p id="warn" class="notice" hidden>Snowfall estimates only, not an avalanche forecast. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p>
+ <div class="legend">Inches per day <i style="background:var(--h0)"></i>&lt;1 <i style="background:var(--h1)"></i>1-3 <i style="background:var(--h2)"></i>4-7 <i style="background:var(--h3)"></i>8-11 <i style="background:var(--h4)"></i>12-17 <i style="background:var(--h5)"></i>18+</div>
+ <main id="out">Loading…</main>
+</div>
+<footer><span id="hist"></span> Unofficial estimates, not for travel or avalanche decisions; see your local avalanche center. Ski area names are used only to identify locations, and belong to their owners; this site isn't affiliated with any of them.<br>
+Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL.</footer>
 <script>
 const regions={
 wasatch:{label:'Utah: Wasatch + Brian Head',tz:'America/Denver',resorts:[
@@ -81,8 +102,6 @@ tahoe:{label:'Sierra (Tahoe + Mammoth)',tz:'America/Los_Angeles',resorts:[
 };
 // resort websites, used for each card's icon and link
 const SITES={'Alta':'alta.com','Snowbird':'snowbird.com','Brighton':'brightonresort.com','Solitude':'solitudemountain.com','Park City':'parkcitymountain.com','Deer Valley':'deervalley.com','Snowbasin':'snowbasin.com','Powder Mountain':'powdermountain.com','Sundance':'sundanceresort.com','Beaver Mountain':'skithebeav.com','Brian Head':'brianhead.com','Jackson Hole':'jacksonhole.com','Grand Targhee':'grandtarghee.com','Big Sky':'bigskyresort.com','Bridger Bowl':'bridgerbowl.com','Whitefish':'skiwhitefish.com','Vail':'vail.com','Beaver Creek':'beavercreek.com','Breckenridge':'breckenridge.com','Keystone':'keystoneresort.com','Arapahoe Basin':'arapahoebasin.com','Copper Mountain':'coppercolorado.com','Winter Park':'winterparkresort.com','Steamboat':'steamboat.com','Aspen Snowmass':'aspensnowmass.com','Crested Butte':'skicb.com','Telluride':'tellurideskiresort.com','Palisades Tahoe':'palisadestahoe.com','Northstar':'northstarcalifornia.com','Heavenly':'skiheavenly.com','Kirkwood':'kirkwood.com','Sugar Bowl':'sugarbowl.com','Mt. Rose':'skirose.com','Mammoth Mountain':'mammothmountain.com'};
-const logo=n=>`<img src="${SITES[n]?`https://www.google.com/s2/favicons?domain=${SITES[n]}&sz=128`:'logo.svg'}" alt="" width="36" height="36" style="vertical-align:middle;border-radius:8px;margin-right:10px;${SITES[n]?'background:#fff':''}">`;
-const title=n=>SITES[n]?`<a href="https://www.${SITES[n]}" style="color:inherit;text-decoration:none">${n}</a>`:n;
 // Ikon Pass destinations (2026-27); listed first in each region
 const IKON=new Set(['Alta','Snowbird','Brighton','Solitude','Deer Valley','Snowbasin','Jackson Hole','Big Sky','Arapahoe Basin','Copper Mountain','Winter Park','Steamboat','Aspen Snowmass','Palisades Tahoe','Mammoth Mountain']);
 // backcountry spots (approximate points, separate tab)
@@ -121,15 +140,17 @@ async function observed(site){
 }
 const sum=v=>v.some(x=>x!=null)?v.reduce((a,b)=>a+(b||0),0):null;
 const inch=v=>v==null?'–':Math.round(v)+'"';
-const hi=v=>v>5?' hi':'';
-const dayLabel=t=>{const d=new Date(t+'T12:00');return `<div class="d${d.getDay()%6?'':' we'}">${'SMTWTFS'[d.getDay()]}<br>${d.getDate()}</div>`};
-function chart(v,start){
-  const max=Math.max(10,...v);
-  return `<div class="days">${v.map((x,i)=>`<div><div class="bar${hi(x)}">${x==null?'–':Math.round(x)}<i style="height:${(x||0)/max*55}px"></i></div>${dayLabel(day(today,start+i))}</div>`).join('')}</div>`;
+const heat=v=>v==null||v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
+const wk=t=>{const d=new Date(t+'T12:00');return 'SMTWTFS'[d.getDay()]+d.getDate()};
+// 15 days as three groups of 5, each with its total and one coloured cell per day
+function groups(v,start,names){
+  return `<div class="groups">${names.map((n,k)=>{const x=v.slice(k*5,k*5+5),t=sum(x);
+    return `<div><div class="gh"><span>${n}</span><b>${inch(t)}</b></div><div class="cells">${x.map((y,i)=>`<div class="cell${heat(y)}${start+k*5+i===0?' today':''}"><b>${y==null?'–':Math.round(y)}</b><i>${wk(day(today,start+k*5+i))}</i></div>`).join('')}</div></div>`}).join('')}</div>`;
 }
-function side(v,start,names){
-  return `<div><div class="segs">${names.map((n,k)=>{const x=v.slice(k*5,k*5+5),t=sum(x);return `<div>${n}<div class="line${hi(t)}">${inch(t)}</div></div>`}).join('')}</div>${chart(v,start)}</div>`;
-}
+const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
+const initials=n=>n.replace(/\(.*\)/,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const ADS=new URLSearchParams(location.search).get('ads')==='preview'; // ad slots only show once ads are switched on
+const adSlot=()=>ADS?'<aside class="ad" aria-label="Advertisement">Ad space</aside>':'';
 // Heuristic Utah snow-to-liquid ratio (not fitted to data). [temp °F, ratio]
 const SLR=[[0,13],[10,16],[18,18],[24,15],[28,12],[32,8],[35,0]];
 function ratio(t,wind){
@@ -182,21 +203,38 @@ async function show(key){
     if(snotelPast)t.past=t.past.map((v,i)=>o.past[i]??v);
     t.past=t.past.map((v,i)=>{const d=day(today,i-14);if(hist[d]!=null){m++;return hist[d]}const x=rep[d];if(x){n++;return x.snow24}return v});
     const src=snotelPast?'past days from SNOTEL where available':m||n?`${m+n}/15 past days from reports, rest model hindcast`:'past days are model hindcast';
-    const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
-<div class="scroll"><div class="tl">${side(t.past,-14,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
-<div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:hist[today]??o.last)}</strong><small>${now?now.time+'<br>Resort reported':hist[today]!=null?today+'<br>Reported':o.asOf+'<br>SNOTEL'}</small></div>
-${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${snotelPast?`<div class="scroll" style="margin-top:10px"><small>Our model estimate for the same past days (compare with SNOTEL above)</small>${side(modelPast,-14,['11-15 days ago','6-10 days ago','1-5 days ago'])}</div>`:''}${t.table}</section>`;
-    return {el,ikon:IKON.has(r.name),next5:sum(t.avg.slice(0,5))??-1};
+    const sub=`${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point · ${r.state||STATES[(r.site||'').split(':')[1]]||region.label}`;
+    const next5=sum(t.avg.slice(0,5)),peak=Math.max(...t.avg.slice(0,5).map(x=>x||0));
+    const l24=now?now.snow24:hist[today]??o.last;
+    const l24src=now?'resort reported':hist[today]!=null?'reported':'SNOTEL';
+    const name=SITES[r.name]?`<a href="https://www.${SITES[r.name]}">${r.name}</a>`:r.name;
+    const el=`<section class="card"><div class="top"><span class="badge" style="background:hsl(${hue(r.name)} 55% 42%)">${initials(r.name)}</span>
+<div class="nm"><h2>${name}</h2><small>${sub}</small></div>
+<div class="big"><span>Next 5 days</span><strong>${inch(next5)}</strong>${peak>=8?'<em>Powder alert</em>':''}</div></div>
+<div class="facts"><span>Last 24 hours <b>${inch(l24)}</b> <small>(${l24src})</small></span><span>Past 5 days <b>${inch(sum(t.past.slice(10)))}</b></span><span>Past 15 days <b>${inch(sum(t.past))}</b></span></div>
+${groups(t.avg,0,['Days 1–5','Days 6–10','Days 11–15'])}
+<details><summary>Past 15 days and model details</summary>
+<p><small>${o.text?o.text+' · ':''}${src}</small></p>
+${groups(t.past,-14,['11–15 days ago','6–10 days ago','1–5 days ago'])}
+${snotelPast?`<p><small>Our model estimate for the same past days (compare with SNOTEL above)</small></p>${groups(modelPast,-14,['11–15 days ago','6–10 days ago','1–5 days ago'])}`:''}
+<p><small>Forecast by model</small></p>${t.table}</details></section>`;
+    return {el,name:r.name,ikon:IKON.has(r.name),next5:next5??-1};
   }));
-  if(run===loading){
-    // Ikon and backcountry: most snow in the next 5 days first; other resorts keep their order after Ikon
-    html.sort((a,b)=>key==='backcountry'?b.next5-a.next5:(b.ikon-a.ikon)||(a.ikon?b.next5-a.next5:0));
-    out.innerHTML=html.map(x=>x.el).join('');
-  } // ignore a slower, older selection
+  if(run===loading){shown=html;draw()} // ignore a slower, older selection
+}
+let shown=[];
+function draw(){
+  const mode=document.getElementById('sort').value,list=[...shown];
+  list.sort(mode==='name'?(a,b)=>a.name.localeCompare(b.name):mode==='ikon'?(a,b)=>(b.ikon-a.ikon)||(b.next5-a.next5):(a,b)=>b.next5-a.next5);
+  document.getElementById('out').innerHTML=list.map((x,i)=>x.el+((i+1)%4===0?adSlot():'')).join('')||'No data';
+  const top=[...shown].sort((a,b)=>b.next5-a.next5).filter(x=>x.next5>0).slice(0,3);
+  document.getElementById('picks').innerHTML=top.length?'<span class="lead">Most snow, next 5 days:</span>'+top.map(x=>`<span>${x.name} <b>${Math.round(x.next5)}"</b></span>`).join(''):'';
 }
 for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
 let saved;try{saved=localStorage.getItem('region')}catch{}
 pick.value=regions[saved]?saved:'wasatch';
+document.getElementById('sort').onchange=()=>{try{localStorage.setItem('sort',document.getElementById('sort').value)}catch{}draw()};
+try{const sv=localStorage.getItem('sort');if(sv)document.getElementById('sort').value=sv}catch{}
 pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pick.value)};
 function tab(name){
   const bc=name==='backcountry';
