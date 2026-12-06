@@ -32,7 +32,7 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 }
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
 </style>
-<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past: resort reports where saved, otherwise a model hindcast using the same blend (not measured). Forecast: average of NBM, ECMWF and HRRR, with GFS beyond their range, using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
+<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: average of NBM, ECMWF and HRRR, with GFS beyond their range, using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
@@ -155,7 +155,7 @@ async function forecast(r){
   rows.push({n:'Unadjusted blend',v:d.time.map((_,i)=>mean(Object.keys(best),i,raw)??mean(['gfs_seamless'],i,raw))});
   const table=`<details><summary>Compare models</summary><div class="wrap"><table><tr><th>Model</th>${d.time.slice(15).map(t=>`<th>${+t.slice(5,7)}/${+t.slice(8)}</th>`).join('')}</tr>`+
    rows.map(r=>`<tr class="${r.c||''}"><td>${r.n}</td>${r.v.slice(15).map(x=>`<td>${f(x)}</td>`).join('')}</tr>`).join('')+'</table></div></details>';
-  return {past:avg.slice(0,15),avg:avg.slice(15),table};
+  return {past:avg.slice(1,16),avg:avg.slice(15),table};
 }
 const pick=document.getElementById('region');
 let loading=0;
@@ -164,19 +164,20 @@ async function show(key){
   tz=region.tz;today=new Date().toLocaleDateString('en-CA',{timeZone:tz});
   out.textContent='Loading…';
   const reports=await get('reports.json').catch(()=>({}));
+  const history=await get('opensnow.json').catch(()=>({}));
   const html=await Promise.all(region.resorts.map(async r=>{
     const o=await observed(r.site).catch(()=>({past:Array(15).fill(null),last:null,asOf:'SNOTEL unavailable',text:''}));
     const t=await forecast(r).catch(e=>({past:Array(15).fill(null),avg:Array(15).fill(null),table:`<p>Forecast unavailable (${e.message})</p>`}));
     // resort report (from update.py) still drives the Last 24 Hours box
     const now=(reports[r.name]||{})[today];
-    // reported values win; the model hindcast fills the other past days
-    const rep=reports[r.name]||{};
-    let n=0;
-    t.past=t.past.map((v,i)=>{const x=rep[day(today,i-15)];if(x){n++;return x.snow24}return v});
-    const src=n?`${n}/15 past days resort-reported, rest model hindcast`:'past days are model hindcast';
+    // past days, best source first: OpenSnow history, resort report, then the model hindcast
+    const rep=reports[r.name]||{},hist=history[r.name]||{};
+    let n=0,m=0;
+    t.past=t.past.map((v,i)=>{const d=day(today,i-14);if(hist[d]!=null){m++;return hist[d]}const x=rep[d];if(x){n++;return x.snow24}return v});
+    const src=m||n?`${m+n}/15 past days from reports, rest model hindcast`:'past days are model hindcast';
     const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
-<div class="scroll"><div class="tl">${side(t.past,-15,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
-<div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:o.last)}</strong><small>${now?now.time+'<br>Resort reported':o.asOf+'<br>SNOTEL'}</small></div>
+<div class="scroll"><div class="tl">${side(t.past,-14,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
+<div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:hist[today]??o.last)}</strong><small>${now?now.time+'<br>Resort reported':hist[today]!=null?today+'<br>Reported':o.asOf+'<br>SNOTEL'}</small></div>
 ${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${t.table}</section>`;
     return {el,ikon:IKON.has(r.name),next5:sum(t.avg.slice(0,5))??-1};
   }));

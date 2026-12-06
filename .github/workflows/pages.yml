@@ -20,7 +20,7 @@ jobs:
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add reports.json forecast_log
           git diff --cached --quiet || { git commit -m "Daily snow update" && git push; }
-      - run: mkdir site && cp index.html reports.json logo.svg icon.png site/
+      - run: mkdir site && cp index.html reports.json opensnow.json logo.svg icon.png site/
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - id: deploy
