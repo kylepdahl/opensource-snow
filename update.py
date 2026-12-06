@@ -43,7 +43,10 @@ log.mkdir(exist_ok=True)
 stamp = dt.datetime.now().strftime('%Y-%m-%d_%H%M')
 for name, lat, lon, elev in (('Alta', 40.579, -111.632, 3200), ('Snowbird', 40.570, -111.655, 3200),
                              ('Brighton', 40.595, -111.585, 3000), ('Solitude', 40.615, -111.592, 3000),
-                             ('Park City', 40.622, -111.535, 2900)):
+                             ('Park City', 40.622, -111.535, 2900),
+                             ('Deer Valley', 40.622, -111.490, 2750), ('Snowbasin', 41.199, -111.870, 2700),
+                             ('Sundance', 40.380, -111.600, 2400), ('Beaver Mountain', 41.968, -111.544, 2600),
+                             ('Brian Head', 37.693, -112.850, 3200)):
     url = (f'https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&elevation={elev}'
            '&hourly=precipitation,temperature_2m,wind_speed_10m,snowfall'
            '&models=ncep_nbm_conus,ecmwf_ifs025,gfs_hrrr,gfs_seamless,icon_seamless,gem_seamless'

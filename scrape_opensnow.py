@@ -21,6 +21,11 @@ READ = """(slug) => {
   return null;
 }"""
 
+# OpenSnow's own "Next 1-5 / 6-10 / 11-15 Days" totals, kept so we can compare them with the models and what fell
+WINDOWS = """() => [...document.querySelectorAll('h2')]
+  .filter(e => /^Next \\d+-\\d+ Days$/.test(e.textContent.trim()))
+  .map(e => parseInt(e.nextElementSibling && e.nextElementSibling.textContent))"""
+windows = {}
 found, problems = {}, []
 with sync_playwright() as p:
     browser = p.chromium.launch()
@@ -34,6 +39,12 @@ with sync_playwright() as p:
             if len(days) < 12:
                 raise ValueError(f'only {len(days)} days')
             found[name] = days
+            try:
+                w = page.evaluate(WINDOWS)
+                if len(w) == 3 and all(isinstance(x, int) for x in w):
+                    windows[name] = w
+            except Exception:
+                pass  # the window totals are a bonus; the daily history is what matters
             print(f'{name}: {len(days)} days, last {max(days)}={days[max(days)]}')
         except Exception as e:
             problems.append(f'{name}: {e}')
@@ -52,3 +63,12 @@ for name, days in found.items():
 saved['_updated'] = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
 OUT.write_text(json.dumps(saved, separators=(',', ':')))
 print('saved', len(found), 'resorts')
+
+# append today's OpenSnow forecast totals to the log (one entry per run)
+log_path = OUT.parent / 'forecast_log' / 'opensnow_windows.json'
+log_path.parent.mkdir(exist_ok=True)
+log = json.loads(log_path.read_text()) if log_path.exists() else {}
+if windows:
+    log[dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d_%H%M')] = windows
+    log_path.write_text(json.dumps(log, indent=1, sort_keys=True))
+    print('logged OpenSnow forecast totals for', len(windows), 'resorts')

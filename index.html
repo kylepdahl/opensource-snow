@@ -32,7 +32,7 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 }
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
 </style>
-<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: average of NBM, ECMWF and HRRR, with GFS beyond their range, using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
+<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: weighted blend (NBM most, then HRRR, then ECMWF; GFS beyond their range; days 11-15 cut in half), using a temperature and wind snow-to-liquid estimate; past day 7 is low confidence.</small></header>
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
@@ -95,6 +95,9 @@ const backcountry={label:'Utah',tz:'America/Denver',resorts:[
  {name:'Alpine Loop',lat:40.431,lon:-111.620,elev:2450,site:'820:UT:SNTL'},
  {name:'Gold Basin (La Sals)',lat:38.48,lon:-109.26,elev:3200,site:'1304:UT:SNTL'}]};
 const STATES={UT:'Utah',WY:'Wyoming',MT:'Montana',CO:'Colorado',CA:'California',NV:'Nevada'};
+// Blend weights, tuned by hand from the Dec 4-6 storm and a Dec 6 comparison with OpenSnow (one storm, so rough)
+const WEIGHT={ncep_nbm_conus:3,gfs_hrrr:2,ecmwf_ifs025:1};
+const LONG_RANGE=0.5; // days 11-15 ran about twice OpenSnow's totals, so they are cut in half
 const best={ncep_nbm_conus:'NBM',ecmwf_ifs025:'ECMWF',gfs_hrrr:'HRRR'};
 const models={...best,gfs_seamless:'GFS',icon_seamless:'ICON',gem_seamless:'GEM'};
 const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
@@ -148,8 +151,8 @@ async function forecast(r){
     return total});
   const adj=Object.fromEntries(Object.keys(models).map(k=>[k,adjusted(k)]));
   const rows=Object.entries(models).map(([k,n])=>({k,n,v:adj[k]}));
-  const mean=(keys,i,src=adj)=>{const x=keys.map(k=>src[k][i]).filter(v=>v!=null);return x.length?x.reduce((a,b)=>a+b)/x.length:null};
-  const avg=d.time.map((_,i)=>mean(Object.keys(best),i)??mean(['gfs_seamless'],i));
+  const mean=(keys,i,src=adj)=>{let t=0,w=0;for(const k of keys){const v=src[k][i];if(v!=null){const wk=WEIGHT[k]??1;t+=v*wk;w+=wk}}return w?t/w:null};
+  const avg=d.time.map((_,i)=>(mean(Object.keys(best),i)??mean(['gfs_seamless'],i))*(i>=25?LONG_RANGE:1)); // index 25+ = forecast days 11-15
   rows.unshift({n:'Blend',v:avg,c:'avg'});
   const raw=Object.fromEntries(Object.keys(models).map(k=>[k,d['snowfall_sum_'+k]]));
   rows.push({n:'Unadjusted blend',v:d.time.map((_,i)=>mean(Object.keys(best),i,raw)??mean(['gfs_seamless'],i,raw))});
