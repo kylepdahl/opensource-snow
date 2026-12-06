@@ -36,7 +36,7 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
-<footer>Not affiliated with any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
+<footer><span id="hist"></span> Not affiliated with any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
 Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
 <script>
 const regions={
@@ -165,6 +165,7 @@ async function show(key){
   out.textContent='Loading…';
   const reports=await get('reports.json').catch(()=>({}));
   const history=await get('opensnow.json').catch(()=>({}));
+  const hu=history._updated;if(hu)document.getElementById('hist').textContent='Reported history (Utah) updated '+hu+'.';
   const html=await Promise.all(region.resorts.map(async r=>{
     const o=await observed(r.site).catch(()=>({past:Array(15).fill(null),last:null,asOf:'SNOTEL unavailable',text:''}));
     const t=await forecast(r).catch(e=>({past:Array(15).fill(null),avg:Array(15).fill(null),table:`<p>Forecast unavailable (${e.message})</p>`}));
