@@ -173,6 +173,7 @@ async function show(key){
     // past days, best source first: OpenSnow history, resort report, then the model hindcast
     const rep=reports[r.name]||{},hist=history[r.name]||{};
     let n=0,m=0;
+    const modelPast=t.past.slice(); // our model estimate, kept for comparison
     const snotelPast=r.name.startsWith('Gold Basin'); // Gold Basin: use SNOTEL depth gains, not the model
     if(snotelPast)t.past=t.past.map((v,i)=>o.past[i]??v);
     t.past=t.past.map((v,i)=>{const d=day(today,i-14);if(hist[d]!=null){m++;return hist[d]}const x=rep[d];if(x){n++;return x.snow24}return v});
@@ -180,7 +181,7 @@ async function show(key){
     const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}</small>
 <div class="scroll"><div class="tl">${side(t.past,-14,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
 <div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:hist[today]??o.last)}</strong><small>${now?now.time+'<br>Resort reported':hist[today]!=null?today+'<br>Reported':o.asOf+'<br>SNOTEL'}</small></div>
-${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${t.table}</section>`;
+${side(t.avg,0,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${snotelPast?`<div class="scroll" style="margin-top:10px"><small>Our model estimate for the same past days (compare with SNOTEL above)</small>${side(modelPast,-14,['11-15 days ago','6-10 days ago','1-5 days ago'])}</div>`:''}${t.table}</section>`;
     return {el,ikon:IKON.has(r.name),next5:sum(t.avg.slice(0,5))??-1};
   }));
   if(run===loading){
