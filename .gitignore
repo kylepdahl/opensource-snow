@@ -2,3 +2,4 @@
 update.log
 __pycache__/
 model/cache.json
+model/alta_history.json
