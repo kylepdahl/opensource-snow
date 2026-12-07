@@ -47,7 +47,11 @@ SPOTS = (('Alta', 40.579, -111.632, 3200), ('Snowbird', 40.570, -111.655, 3200),
          ('Brighton', 40.595, -111.585, 3000), ('Solitude', 40.615, -111.592, 3000),
          ('Park City', 40.622, -111.535, 2900), ('Deer Valley', 40.622, -111.490, 2750),
          ('Snowbasin', 41.199, -111.870, 2700), ('Sundance', 40.380, -111.600, 2400),
-         ('Beaver Mountain', 41.968, -111.544, 2600), ('Brian Head', 37.693, -112.850, 3200))
+         ('Beaver Mountain', 41.968, -111.544, 2600), ('Brian Head', 37.693, -112.850, 3200),
+         ('Big Sky', 45.278, -111.440, 2900), ('Jackson Hole', 43.597, -110.848, 2900),
+         ('Palisades Tahoe', 39.190, -120.265, 2500), ('Mammoth Mountain', 37.640, -119.035, 3200),
+         ('Arapahoe Basin', 39.634, -105.871, 3600), ('Winter Park', 39.865, -105.777, 3300),
+         ('Copper Mountain', 39.480, -106.155, 3500), ('Aspen Snowmass', 39.190, -106.965, 3400))
 url = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(s[1]) for s in SPOTS) +
        '&longitude=' + ','.join(str(s[2]) for s in SPOTS) + '&elevation=' + ','.join(str(s[3]) for s in SPOTS) +
        '&hourly=precipitation,temperature_2m,wind_speed_10m,snowfall'

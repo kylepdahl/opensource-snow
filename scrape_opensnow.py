@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Save OpenSnow's daily snowfall (last 15 days) for Utah resorts into opensnow.json.
+"""Save OpenSnow's daily snowfall (last 15 days) for the tracked resorts into opensnow.json.
 Needs: pip install playwright && playwright install chromium. Exits 1 if the data looks wrong."""
 import datetime as dt, json, pathlib, sys
 from playwright.sync_api import sync_playwright
 
 SLUGS = {'Alta': 'alta', 'Snowbird': 'snowbird', 'Brighton': 'brighton', 'Solitude': 'solitude',
          'Park City': 'parkcity', 'Deer Valley': 'deervalley', 'Snowbasin': 'snowbasin',
-         'Sundance': 'sundance', 'Beaver Mountain': 'beavermountain', 'Brian Head': 'brianhead'}
-MIN_OK = 9  # resorts that must load, or we keep the old file
+         'Sundance': 'sundance', 'Beaver Mountain': 'beavermountain', 'Brian Head': 'brianhead',
+         'Big Sky': 'bigsky', 'Jackson Hole': 'jacksonhole', 'Palisades Tahoe': 'palisadestahoe',
+         'Mammoth Mountain': 'mammothmountain', 'Arapahoe Basin': 'arapahoebasin', 'Winter Park': 'winterpark',
+         'Copper Mountain': 'copper', 'Aspen Snowmass': 'snowmass'}
+MIN_OK = 15  # resorts that must load, or we keep the old file
 OUT = pathlib.Path(__file__).resolve().parent / 'opensnow.json'
 
 # The page draws charts from a list of daily values kept on the chart's Vue component

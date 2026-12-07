@@ -31,9 +31,11 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 .days{grid-template-columns:repeat(15,minmax(0,1fr));gap:1px}.bar{font-size:10px}.d{font-size:10px}
 }
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
+.star{background:none!important;border:0!important;padding:0 0 0 8px!important;font-size:22px!important;line-height:1;cursor:pointer;color:#777!important;vertical-align:middle}.star.on{color:#f5b301!important}
+#addfav{font:15px system-ui,sans-serif;padding:9px 12px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;max-width:100%}
 </style>
-<header><h1><img src="logo.svg?v=bw" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for Utah resorts on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
-<div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
+<header><h1><img src="logo.svg?v=bw" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for resorts we track on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
+<div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="favorites">★ Favorites</button><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
 <footer><span id="hist"></span> A personal hobby project. Not affiliated with, or endorsed by, OpenSnow or any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
@@ -166,14 +168,30 @@ async function forecast(r){
   return {past:avg.slice(1,16),avg:avg.slice(15),table};
 }
 const pick=document.getElementById('region');
-let loading=0;
+let loading=0,current='resorts';
+// favorites are kept on this device; any resort or backcountry spot can be starred
+const everything=()=>[...Object.values(regions),backcountry].flatMap(g=>g.resorts.map(r=>({...r,state:r.state||g.label})));
+let favs=[];try{favs=JSON.parse(localStorage.getItem('osFav'))||[]}catch{}
+function toggleFav(name){
+  favs=favs.includes(name)?favs.filter(x=>x!==name):[...favs,name];
+  try{localStorage.setItem('osFav',JSON.stringify(favs))}catch{}
+  if(current==='favorites')show('favorites');
+  else for(const b of document.querySelectorAll('.star'))if(b.dataset.star===name){b.textContent=favs.includes(name)?'★':'☆';b.className='star'+(favs.includes(name)?' on':'')}
+}
+const star=n=>`<button class="star${favs.includes(n)?' on':''}" data-star="${n.replace(/"/g,'&quot;')}" title="Favorite" aria-label="Favorite ${n.replace(/"/g,'&quot;')}">${favs.includes(n)?'★':'☆'}</button>`;
+document.addEventListener('click',e=>{const b=e.target.closest('.star');if(b)toggleFav(b.dataset.star)});
+function adder(){
+  const groups=[...Object.values(regions),{label:'Backcountry',resorts:backcountry.resorts}];
+  return `<select id="addfav" aria-label="Add to favorites" style="margin-bottom:12px"><option value="">+ Add a resort or spot…</option>${groups.map(g=>`<optgroup label="${g.label}">${g.resorts.filter(r=>!favs.includes(r.name)).map(r=>`<option>${r.name}</option>`).join('')}</optgroup>`).join('')}</select>`;
+}
 async function show(key){
-  const run=++loading,region=key==='backcountry'?backcountry:regions[key],out=document.getElementById('out');
+  const run=++loading,out=document.getElementById('out');
+  const region=key==='backcountry'?backcountry:key==='favorites'?{label:'Favorites',tz:'America/Denver',resorts:everything().filter(r=>favs.includes(r.name))}:regions[key];
   tz=region.tz;today=new Date().toLocaleDateString('en-CA',{timeZone:tz});
   out.textContent='Loading…';
   const reports=await get('reports.json').catch(()=>({}));
   const history=await fetch('opensnow.json',{cache:'no-cache'}).then(r=>r.json()).catch(()=>({}));
-  const hu=history._updated;if(hu)document.getElementById('hist').textContent='Reported history (Utah) updated '+hu+'.';
+  const hu=history._updated;if(hu)document.getElementById('hist').textContent='Reported history updated '+hu+'.';
   const html=await Promise.all(region.resorts.map(async r=>{
     const o=await observed(r.site).catch(()=>({past:Array(15).fill(null),last:null,asOf:'SNOTEL unavailable',text:''}));
     const t=await forecast(r).catch(e=>({past:Array(15).fill(null),avg:Array(15).fill(null),table:`<p>Forecast unavailable (${e.message})</p>`}));
@@ -193,7 +211,7 @@ async function show(key){
     if(snotelPast)t.past=t.past.map((v,i)=>o.past[i]??v);
     t.past=t.past.map((v,i)=>{const d=day(today,i-14);if(hist[d]!=null){m++;return hist[d]}const x=rep[d];if(x){n++;return x.snow24}return v});
     const src=snotelPast?'past days from SNOTEL where available':m||n?`${m+n}/15 past days from reports, rest model hindcast`:'past days are model hindcast';
-    const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}${matched?` • next 5-day totals from OpenSnow (${nx.updated}), split by day with our model`:' • next days from our model'}</small>
+    const el=`<section class="card"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}${star(r.name)}</h2><small>${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}${matched?` • next 5-day totals from OpenSnow (${nx.updated}), split by day with our model`:' • next days from our model'}</small>
 <div class="scroll"><div class="tl">${side(t.past,-14,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
 <div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:hist[today]??o.last)}</strong><small>${now?now.time+'<br>Resort reported':hist[today]!=null?today+'<br>Reported':o.asOf+'<br>SNOTEL'}</small></div>
 ${side(next,off,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${snotelPast?`<div class="scroll" style="margin-top:10px"><small>Our model estimate for the same past days (compare with SNOTEL above)</small>${side(modelPast,-14,['11-15 days ago','6-10 days ago','1-5 days ago'])}</div>`:''}${t.table}</section>`;
@@ -201,8 +219,9 @@ ${side(next,off,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></di
   }));
   if(run===loading){
     // Ikon and backcountry: most snow in the next 5 days first; other resorts keep their order after Ikon
-    html.sort((a,b)=>key==='backcountry'?b.next5-a.next5:(b.ikon-a.ikon)||(a.ikon?b.next5-a.next5:0));
-    out.innerHTML=html.map(x=>x.el).join('');
+    html.sort((a,b)=>key==='backcountry'||key==='favorites'?b.next5-a.next5:(b.ikon-a.ikon)||(a.ikon?b.next5-a.next5:0));
+    out.innerHTML=(key==='favorites'?adder()+(html.length?'':'<p>No favorites yet. Pick one from the list above, or tap the ☆ on any resort.</p>'):'')+html.map(x=>x.el).join('');
+    const sel=document.getElementById('addfav');if(sel)sel.onchange=()=>{if(sel.value)toggleFav(sel.value)};
   } // ignore a slower, older selection
 }
 for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
@@ -211,10 +230,10 @@ pick.value=regions[saved]?saved:'wasatch';
 pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pick.value)};
 function tab(name){
   const bc=name==='backcountry';
-  pick.hidden=bc;document.getElementById('warn').hidden=!bc;
+  current=name;pick.hidden=name!=='resorts';document.getElementById('warn').hidden=!bc;
   for(const b of document.querySelectorAll('#tabs button'))b.className=b.dataset.tab===name?'on':'';
-  show(bc?'backcountry':pick.value);
+  show(name==='resorts'?pick.value:name);
 }
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>tab(b.dataset.tab);
-tab('resorts');
+tab(favs.length?'favorites':'resorts');
 </script>
