@@ -52,7 +52,7 @@ SPOTS = (('Alta', 40.579, -111.632, 3200), ('Snowbird', 40.570, -111.655, 3200),
          ('Palisades Tahoe', 39.190, -120.265, 2500), ('Mammoth Mountain', 37.640, -119.035, 3200),
          ('Arapahoe Basin', 39.634, -105.871, 3600), ('Winter Park', 39.865, -105.777, 3300),
          ('Copper Mountain', 39.480, -106.155, 3500), ('Aspen Snowmass', 39.190, -106.965, 3400),
-         ('Steamboat', 40.455, -106.76, 3000))
+         ('Steamboat', 40.455, -106.76, 3000), ('Gold Basin (La Sals)', 38.480, -109.260, 3200))
 url = ('https://api.open-meteo.com/v1/forecast?latitude=' + ','.join(str(s[1]) for s in SPOTS) +
        '&longitude=' + ','.join(str(s[2]) for s in SPOTS) + '&elevation=' + ','.join(str(s[3]) for s in SPOTS) +
        '&hourly=precipitation,temperature_2m,wind_speed_10m,snowfall'

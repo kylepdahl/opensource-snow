@@ -10,7 +10,9 @@ SLUGS = {'Alta': 'alta', 'Snowbird': 'snowbird', 'Brighton': 'brighton', 'Solitu
          'Big Sky': 'bigsky', 'Jackson Hole': 'jacksonhole', 'Palisades Tahoe': 'palisadestahoe',
          'Mammoth Mountain': 'mammothmountain', 'Arapahoe Basin': 'arapahoebasin', 'Winter Park': 'winterpark',
          'Copper Mountain': 'copper', 'Aspen Snowmass': 'snowmass',
-         'Steamboat': 'steamboat'}
+         'Steamboat': 'steamboat',
+         # custom map point on OpenSnow (their link, no login); the trailing code in the slug changes per visit
+         'Gold Basin (La Sals)': 'spanish-valley-ut-us@-109.2683,38.4697-q8s2kv'}
 MIN_OK = 15  # resorts that must load, or we keep the old file
 OUT = pathlib.Path(__file__).resolve().parent / 'opensnow.json'
 
@@ -19,7 +21,8 @@ READ = """(slug) => {
   for (const cv of document.querySelectorAll('canvas')) {
     const c = cv.__vueParentComponent;
     const st = c && c.setupState;
-    if (st && st.forecasts && st.forecasts.length && c.props.location && c.props.location.slug === slug)
+    const base = s => s.includes('@') ? s.replace(/-[a-z0-9]+$/, '') : s;
+    if (st && st.forecasts && st.forecasts.length && c.props.location && base(c.props.location.slug) === base(slug))
       return st.forecasts.map(f => [f.display_at.slice(0, 10), f.precip_snow]);
   }
   return null;
@@ -36,11 +39,11 @@ with sync_playwright() as p:
     page = browser.new_context(viewport={'width': 1280, 'height': 900}).new_page()
     for name, slug in SLUGS.items():
         try:
-            page.goto(f'https://opensnow.com/location/{slug}/snow-summary', wait_until='domcontentloaded', timeout=60000)
+            page.goto(f'https://opensnow.com/location/{slug}/snow-summary' + ('?is_custom=true' if '@' in slug else ''), wait_until='domcontentloaded', timeout=60000)
             page.wait_for_function(f'({READ})("{slug}") !== null', timeout=30000)
             rows = page.evaluate(READ, slug)
             days = {d: v for d, v in rows if isinstance(v, (int, float))}
-            if len(days) < 12:
+            if len(days) < (1 if '@' in slug else 12):  # custom points have a short history
                 raise ValueError(f'only {len(days)} days')
             found[name] = days
             try:
