@@ -61,6 +61,11 @@ for name, days in found.items():
     merged = {**saved.get(name, {}), **days}  # new values win, older days are kept
     saved[name] = dict(sorted((d, v) for d, v in merged.items() if d >= cutoff))
 saved['_updated'] = dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M UTC')
+# OpenSnow's next 1-5 / 6-10 / 11-15 day totals; the site matches these and splits them by day with our model.
+# Their forecast starts the day after the last history day.
+if windows:
+    start = dt.date.fromisoformat(max(max(d) for d in found.values())) + dt.timedelta(days=1)
+    saved['_next'] = {'start': str(start), 'updated': saved['_updated'], 'resorts': windows}
 OUT.write_text(json.dumps(saved, separators=(',', ':')))
 print('saved', len(found), 'resorts')
 
