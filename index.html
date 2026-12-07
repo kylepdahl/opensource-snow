@@ -37,6 +37,7 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 <header><h1><img src="logo.svg?v=bw" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for resorts we track on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="favorites">★ Favorites</button><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
+<details id="buoy" hidden style="max-width:1200px;margin:10px auto;padding:10px 12px;box-sizing:border-box;border:1px solid #555;border-radius:8px"></details>
 <main id="out">Loading…</main>
 <footer><span id="hist"></span> A personal hobby project. Not affiliated with, or endorsed by, OpenSnow or any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
 Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
@@ -102,7 +103,8 @@ const WEIGHT={ncep_nbm_conus:3,gfs_hrrr:2,ecmwf_ifs025:1};
 const LONG_RANGE=0.5; // days 11-15 ran about twice OpenSnow's totals, so they are cut in half
 const best={ncep_nbm_conus:'NBM',ecmwf_ifs025:'ECMWF',gfs_hrrr:'HRRR'};
 const models={...best,gfs_seamless:'GFS',icon_seamless:'ICON',gem_seamless:'GEM'};
-const get=async u=>{const r=await fetch(u);if(!r.ok)throw Error(r.status);return r.json()};
+const get=async u=>{const r=await fetch(u,{signal:AbortSignal.timeout(15000)}); // a stalled service must not hang the page
+  if(!r.ok)throw Error(r.status);return r.json()};
 const f=v=>v==null?'–':v.toFixed(1);
 
 const day=(t,n=0)=>new Date(Date.parse(t.slice(0,10))+n*864e5).toISOString().slice(0,10);
@@ -237,4 +239,23 @@ function tab(name){
 }
 for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>tab(b.dataset.tab);
 tab(favs.length?'favorites':'resorts');
+</script>
+
+<script>
+// Buoy watch (buoy.json from buoy.py): kept separate from the snow totals
+fetch('buoy.json',{cache:'no-cache'}).then(r=>r.json()).then(b=>{
+  const md=s=>new Date(s+'T12:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+  const today=new Date().toLocaleDateString('en-CA',{timeZone:'America/Denver'});
+  const open=b.pops.filter(p=>p.to>=today);
+  const dates=Object.keys(b.days).sort().slice(-45),max=Math.max(...dates.map(d=>b.days[d][0]));
+  const popped=new Set(b.pops.map(p=>p.date));
+  const el=document.getElementById('buoy');
+  el.innerHTML=`<summary style="cursor:pointer"><b>🌊 Buoy watch:</b> ${open.length?'possible Wasatch storm '+open.map(p=>`${md(p.from)}–${md(p.to)}`).join(', '):'no pop pending'}</summary>
+<p><small>Folk method: a sudden jump in swell at NOAA buoy 51101 off Kauai is said to mean Utah snow about two weeks later. Unproven, and not used in the totals below. Our rule: a peak of 15 ft or more that is 5 ft above the previous few days.</small></p>
+<div style="display:flex;align-items:flex-end;gap:2px;height:70px">${dates.map(d=>`<i title="${md(d)}: ${b.days[d][0]} ft" style="flex:1;height:${b.days[d][0]/max*100}%;background:${popped.has(d)?'#e8861a':'#3b97dd'}"></i>`).join('')}</div>
+<small>Daily peak swell, ${md(dates[0])} to ${md(dates[dates.length-1])}. Orange = pop.</small>
+<table style="margin-top:8px"><tr><th>Pop</th><th>Peak</th><th>Storm window</th><th>Alta got</th></tr>${[...b.pops].reverse().map(p=>`<tr><td>${md(p.date)}</td><td>${Math.round(p.peak)} ft</td><td>${md(p.from)}–${md(p.to)}</td><td>${p.alta!=null?Math.round(p.alta)+'"':p.to>=today?'waiting':'no data'}</td></tr>`).join('')}</table>
+${b.typical5!=null?`<small>An ordinary 5 days at Alta so far has brought ${b.typical5}" on average; pops need to beat that to mean anything.</small>`:''}`;
+  el.hidden=false;
+}).catch(()=>{});
 </script>
