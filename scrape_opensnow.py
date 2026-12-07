@@ -9,7 +9,8 @@ SLUGS = {'Alta': 'alta', 'Snowbird': 'snowbird', 'Brighton': 'brighton', 'Solitu
          'Sundance': 'sundance', 'Beaver Mountain': 'beavermountain', 'Brian Head': 'brianhead',
          'Big Sky': 'bigsky', 'Jackson Hole': 'jacksonhole', 'Palisades Tahoe': 'palisadestahoe',
          'Mammoth Mountain': 'mammothmountain', 'Arapahoe Basin': 'arapahoebasin', 'Winter Park': 'winterpark',
-         'Copper Mountain': 'copper', 'Aspen Snowmass': 'snowmass'}
+         'Copper Mountain': 'copper', 'Aspen Snowmass': 'snowmass',
+         'Steamboat': 'steamboat'}
 MIN_OK = 15  # resorts that must load, or we keep the old file
 OUT = pathlib.Path(__file__).resolve().parent / 'opensnow.json'
 
