@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Western Snow</title>
-<link rel="icon" href="logo.svg">
-<link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-title" content="Western Snow">
+<title>OpenSource Snow</title>
+<link rel="icon" href="logo.svg?v=bw">
+<link rel="apple-touch-icon" href="icon.png?v=bw">
+<meta name="apple-mobile-web-app-title" content="OpenSource Snow">
 <style>
 :root{color-scheme:dark;--blue:#3b97dd;--orange:#e8861a;--mute:#aaa}
 body{font:14px system-ui;margin:0;background:#0b0b0b;color:#eee;font-variant-numeric:tabular-nums}
@@ -32,11 +32,11 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 }
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
 </style>
-<header><h1><img src="logo.svg" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">Western Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for Utah resorts on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
+<header><h1><img src="logo.svg?v=bw" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for Utah resorts on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <main id="out">Loading…</main>
-<footer><span id="hist"></span> Not affiliated with any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
+<footer><span id="hist"></span> A personal hobby project. Not affiliated with, or endorsed by, OpenSnow or any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
 Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
 <script>
 const regions={
