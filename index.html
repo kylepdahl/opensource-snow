@@ -42,8 +42,13 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 <summary style="cursor:pointer"><b>📈 University of Utah snow plumes</b> (10 days)</summary>
 <p><select id="plume-spot" aria-label="Plume location" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></p>
 <p id="plume-note"><small></small></p>
-<a id="plume-link" target="_blank" rel="noopener"><img id="plume-img" alt="University of Utah snow ensemble chart" style="width:100%;height:auto;background:#fff;border-radius:6px" hidden></a>
-<p><small>Utah Snow Ensemble (experimental), © University of Utah, loaded directly from <a href="https://weather.utah.edu/" target="_blank" rel="noopener">weather.utah.edu</a>. Each thin line is one model run; thick lines are the American (GEFS) and European (ENS) averages. Tap the chart for full size. Not used in the totals below.</small></p>
+<div style="max-width:700px"><a id="plume-link" target="_blank" rel="noopener" hidden>
+<span class="plume-crop"><img id="plume-img" alt="Accumulated snow plume, University of Utah" style="margin-left:-100%"></span>
+<span class="plume-crop"><img id="plume-img2" alt="Accumulated precipitation plume, University of Utah"></span></a></div>
+<style>/* show just the two "accumulated" panels (top row) of the U's chart: snow first, then precip */
+.plume-crop{display:block;overflow:hidden;aspect-ratio:992/611;background:#fff;border-radius:6px;margin-bottom:8px}
+.plume-crop img{display:block;width:200%;max-width:none;height:auto;margin-top:-9.2%}</style>
+<p><small>Utah Snow Ensemble (experimental), © University of Utah, loaded directly from <a href="https://weather.utah.edu/" target="_blank" rel="noopener">weather.utah.edu</a>. Each thin line is one model run; thick lines are the American (GEFS) and European (ENS) averages. Tap a chart for the University's full set. Not used in the totals below.</small></p>
 </details>
 <main id="out">Loading…</main>
 <footer><span id="hist"></span> A personal hobby project. Not affiliated with, or endorsed by, OpenSnow or any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
@@ -271,19 +276,23 @@ ${b.typical5!=null?`<small>An ordinary 5 days at Alta so far has brought ${b.typ
 // U of Utah plume charts: shown from their server (not copied); runs come out at 00z and 12z, so try newest first
 (()=>{
   const spots={CLN:'Alta (Little Cottonwood)',PKCU1:'Brighton (Big Cottonwood)',PKC:'Park City summit',PCB:'Park City base',CDYBK:'Canyons',DVO:'Deer Valley',UTPWD:'Powder Mountain',JHRV:'Jackson Hole'};
-  const $=id=>document.getElementById(id),box=$('plumes'),sel=$('plume-spot'),img=$('plume-img'),note=$('plume-note').firstChild;
+  const $=id=>document.getElementById(id),box=$('plumes'),sel=$('plume-spot'),img=$('plume-img'),img2=$('plume-img2'),link=$('plume-link'),note=$('plume-note').firstChild;
   sel.innerHTML=Object.entries(spots).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
   function load(){
     const half=12*36e5,newest=Math.floor(Date.now()/half)*half;
     let i=0;
-    img.hidden=true;note.textContent='Loading chart…';
+    link.hidden=true;note.textContent='Loading chart…';
     const next=()=>{
       if(i>=6){note.textContent='No recent chart available from the University of Utah.';return}
       const run=new Date(newest-i++*half).toISOString().slice(0,13).replace(/[-T]/g,'');
       img.src=`https://weather.utah.edu/${run.slice(0,8)}/images/models/ensgefsds/ENSGEFSDSPL_${sel.value}${run}F240.png`;
     };
     img.onerror=next;
-    img.onload=()=>{img.hidden=false;note.textContent='';$('plume-link').href=img.src};
+    img.onload=()=>{
+      const m=img.src.match(/(\d{4})(\d\d)(\d\d)(\d\d)F240/);
+      img2.src=link.href=img.src;link.hidden=false;
+      note.textContent=`Model run: ${+m[2]}/${+m[3]} ${m[4]}z. Chart times are UTC.`;
+    };
     next();
   }
   sel.onchange=load;
