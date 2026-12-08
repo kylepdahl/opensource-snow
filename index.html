@@ -38,6 +38,13 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 <div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="favorites">★ Favorites</button><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <details id="buoy" hidden style="max-width:1200px;margin:10px auto;padding:10px 12px;box-sizing:border-box;border:1px solid #555;border-radius:8px"></details>
+<details id="plumes" style="max-width:1200px;margin:10px auto;padding:10px 12px;box-sizing:border-box;border:1px solid #555;border-radius:8px">
+<summary style="cursor:pointer"><b>📈 University of Utah snow plumes</b> (10 days)</summary>
+<p><select id="plume-spot" aria-label="Plume location" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></p>
+<p id="plume-note"><small></small></p>
+<a id="plume-link" target="_blank" rel="noopener"><img id="plume-img" alt="University of Utah snow ensemble chart" style="width:100%;height:auto;background:#fff;border-radius:6px" hidden></a>
+<p><small>Utah Snow Ensemble (experimental), © University of Utah, loaded directly from <a href="https://weather.utah.edu/" target="_blank" rel="noopener">weather.utah.edu</a>. Each thin line is one model run; thick lines are the American (GEFS) and European (ENS) averages. Tap the chart for full size. Not used in the totals below.</small></p>
+</details>
 <main id="out">Loading…</main>
 <footer><span id="hist"></span> A personal hobby project. Not affiliated with, or endorsed by, OpenSnow or any resort; names and logos belong to their owners. Unofficial hobby estimates; don't rely on them for travel or avalanche decisions. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a>.<br>
 Weather data by <a href="https://open-meteo.com">Open-Meteo.com</a> (CC BY 4.0). Snowpack: NRCS SNOTEL. Reported snow (Alta and Snowbird only): <a href="https://www.alta.com/weather">Alta</a> and <a href="https://www.snowbird.com/the-mountain/mountain-report/">Snowbird</a>.</footer>
@@ -258,4 +265,28 @@ fetch('buoy.json',{cache:'no-cache'}).then(r=>r.json()).then(b=>{
 ${b.typical5!=null?`<small>An ordinary 5 days at Alta so far has brought ${b.typical5}" on average; pops need to beat that to mean anything.</small>`:''}`;
   el.hidden=false;
 }).catch(()=>{});
+</script>
+
+<script>
+// U of Utah plume charts: shown from their server (not copied); runs come out at 00z and 12z, so try newest first
+(()=>{
+  const spots={CLN:'Alta (Little Cottonwood)',PKCU1:'Brighton (Big Cottonwood)',PKC:'Park City summit',PCB:'Park City base',CDYBK:'Canyons',DVO:'Deer Valley',UTPWD:'Powder Mountain',JHRV:'Jackson Hole'};
+  const $=id=>document.getElementById(id),box=$('plumes'),sel=$('plume-spot'),img=$('plume-img'),note=$('plume-note').firstChild;
+  sel.innerHTML=Object.entries(spots).map(([k,n])=>`<option value="${k}">${n}</option>`).join('');
+  function load(){
+    const half=12*36e5,newest=Math.floor(Date.now()/half)*half;
+    let i=0;
+    img.hidden=true;note.textContent='Loading chart…';
+    const next=()=>{
+      if(i>=6){note.textContent='No recent chart available from the University of Utah.';return}
+      const run=new Date(newest-i++*half).toISOString().slice(0,13).replace(/[-T]/g,'');
+      img.src=`https://weather.utah.edu/${run.slice(0,8)}/images/models/ensgefsds/ENSGEFSDSPL_${sel.value}${run}F240.png`;
+    };
+    img.onerror=next;
+    img.onload=()=>{img.hidden=false;note.textContent='';$('plume-link').href=img.src};
+    next();
+  }
+  sel.onchange=load;
+  box.addEventListener('toggle',()=>{if(box.open&&!img.src)load()});
+})();
 </script>
