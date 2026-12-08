@@ -31,11 +31,12 @@ header,main{padding:8px}h1{font-size:26px}.card{padding:10px}
 .days{grid-template-columns:repeat(15,minmax(0,1fr));gap:1px}.bar{font-size:10px}.d{font-size:10px}
 }
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
+@media(max-width:480px){#tabs{gap:6px!important}#tabs button{padding:9px 10px!important;font-size:14px}#tabs .wide{display:none}}
 .star{background:none!important;border:0!important;padding:0 0 0 8px!important;font-size:22px!important;line-height:1;cursor:pointer;color:#777!important;vertical-align:middle}.star.on{color:#f5b301!important}
 #addfav{font:15px system-ui,sans-serif;padding:9px 12px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;max-width:100%}
 </style>
 <header><h1><img src="logo.svg?v=goggles" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for resorts we track on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
-<div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;gap:8px;margin-bottom:10px"><button data-tab="favorites">★ Favorites</button><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button></div>
+<div style="max-width:1200px;margin:auto;padding:0 12px"><div id="tabs" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px"><button data-tab="favorites">★ Favorites</button><button data-tab="resorts">Resorts</button><button data-tab="backcountry">Backcountry</button><button id="hardrefresh" title="Reload the newest version of the page" aria-label="Hard refresh" style="margin-left:auto;padding:9px 12px">↻<span class="wide"> Refresh</span></button></div>
 <p id="warn" hidden style="border:1px solid #e8861a;border-radius:8px;padding:10px;margin:0">Snowfall estimates only, not an avalanche forecast. Check the <a style="color:#3b97dd" href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p><select id="region" aria-label="Region" style="font:16px system-ui;padding:8px 12px;border-radius:8px;background:#1f1f1f;color:#eee;border:1px solid #555;max-width:100%"></select></div>
 <details id="buoy" hidden style="max-width:1200px;margin:10px auto;padding:10px 12px;box-sizing:border-box;border:1px solid #555;border-radius:8px"></details>
 <details id="plumes" style="max-width:1200px;margin:10px auto;padding:10px 12px;box-sizing:border-box;border:1px solid #555;border-radius:8px">
@@ -246,10 +247,10 @@ pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pic
 function tab(name){
   const bc=name==='backcountry';
   current=name;pick.hidden=name!=='resorts';document.getElementById('warn').hidden=!bc;
-  for(const b of document.querySelectorAll('#tabs button'))b.className=b.dataset.tab===name?'on':'';
+  for(const b of document.querySelectorAll('#tabs button[data-tab]'))b.className=b.dataset.tab===name?'on':'';
   show(name==='resorts'?pick.value:name);
 }
-for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>tab(b.dataset.tab);
+for(const b of document.querySelectorAll('#tabs button[data-tab]'))b.onclick=()=>tab(b.dataset.tab);
 tab(favs.length?'favorites':'resorts');
 </script>
 
@@ -298,4 +299,13 @@ ${b.typical5!=null?`<small>An ordinary 5 days at Alta so far has brought ${b.typ
   sel.onchange=load;
   box.addEventListener('toggle',()=>{if(box.open&&!img.src)load()});
 })();
+</script>
+
+<script>
+// re-download the page and its files, skipping the browser's saved copies, then reload (works on phones too)
+document.getElementById('hardrefresh').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;b.textContent='↻ …';
+  await Promise.allSettled([location.href,'logo.svg?v=goggles','logo.svg','reports.json','opensnow.json','buoy.json'].map(u=>fetch(u,{cache:'reload'})));
+  location.reload();
+};
 </script>
