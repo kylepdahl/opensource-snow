@@ -1,7 +1,7 @@
 name: update-and-publish
 on:
   push: {branches: [main]}
-  schedule: [{cron: '17 13,16,19,23 * * *'}]  # 6am, 9am, noon, 4pm Mountain Standard Time (GitHub can run late or skip)
+  schedule: [{cron: '17 0,2,4,12,14,16,18,20,22 * * *'}]  # about every 2h, 5am-9pm Mountain Standard Time (GitHub often runs late or skips, so ask often)
   workflow_dispatch:
 permissions: {contents: write, pages: write, id-token: write}
 concurrency: {group: pages, cancel-in-progress: false}
