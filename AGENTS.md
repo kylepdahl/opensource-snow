@@ -1,4 +1,6 @@
-# Working on OpenSource Snow (hobby snow-forecast site)
+# OpenSource Snow (owner's personal hobby site)
+
+> **AI assistants and collaborators: do not change this repository.** It is the owner's personal project and includes data used with permission. Commercial work happens in the separate repo `kylepdahl/pow-patrol`, which has its own AGENTS.md. Do not copy anything from here into it. The notes below are for the owner's reference.
 
 Personal hobby project, live at https://kylepdahl.github.io/opensource-snow/ (GitHub Pages, repo `kylepdahl/opensource-snow`).
 Written for any AI assistant or person who edits this repo. Read this first.
