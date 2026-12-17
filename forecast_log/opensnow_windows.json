@@ -2221,5 +2221,107 @@
    18,
    3
   ]
+ },
+ "2026-12-17_1058": {
+  "Alta": [
+   13,
+   14,
+   15
+  ],
+  "Arapahoe Basin": [
+   0,
+   14,
+   4
+  ],
+  "Aspen Snowmass": [
+   2,
+   13,
+   5
+  ],
+  "Beaver Mountain": [
+   9,
+   10,
+   8
+  ],
+  "Big Sky": [
+   7,
+   3,
+   1
+  ],
+  "Brian Head": [
+   6,
+   6,
+   8
+  ],
+  "Brighton": [
+   12,
+   14,
+   16
+  ],
+  "Copper Mountain": [
+   1,
+   12,
+   3
+  ],
+  "Deer Valley": [
+   9,
+   11,
+   14
+  ],
+  "Gold Basin (La Sals)": [
+   1,
+   4,
+   4
+  ],
+  "Jackson Hole": [
+   11,
+   9,
+   5
+  ],
+  "Mammoth Mountain": [
+   11,
+   9,
+   28
+  ],
+  "Palisades Tahoe": [
+   16,
+   20,
+   29
+  ],
+  "Park City": [
+   10,
+   12,
+   12
+  ],
+  "Snowbasin": [
+   7,
+   8,
+   8
+  ],
+  "Snowbird": [
+   11,
+   13,
+   13
+  ],
+  "Solitude": [
+   11,
+   13,
+   13
+  ],
+  "Steamboat": [
+   3,
+   22,
+   7
+  ],
+  "Sundance": [
+   5,
+   6,
+   6
+  ],
+  "Winter Park": [
+   0,
+   16,
+   4
+  ]
  }
 }
