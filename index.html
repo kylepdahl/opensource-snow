@@ -44,6 +44,17 @@ body.detail .meta{display:block;margin-top:6px}body.detail .card details{padding
 #tabs button{font:600 15px system-ui;padding:9px 18px;border-radius:8px;border:1px solid #555;background:#1f1f1f;color:#eee}#tabs button.on{background:#3b97dd;border-color:#3b97dd}
 @media(max-width:480px){#tabs{gap:6px!important}#tabs button{padding:9px 10px!important;font-size:14px}#tabs .wide{display:none}}
 .star{background:none!important;border:0!important;padding:0 0 0 8px!important;font-size:22px!important;line-height:1;cursor:pointer;color:#777!important;vertical-align:middle}.star.on{color:#f5b301!important}
+.hourly{margin-top:10px}.hourly summary b{color:#eee}
+.hgrid{display:grid;grid-template-columns:repeat(var(--n),minmax(11px,1fr));gap:1px;min-width:900px;margin-top:8px;padding-right:2px}
+.hcol{display:flex;flex-direction:column;justify-content:flex-end;height:96px;position:relative;cursor:pointer}
+.hcol i{display:block;background:#2a5878;border-top:2px solid var(--blue);min-height:0}
+.hcol.hi i{background:#8a5220;border-color:var(--orange)}.hcol.rain i{background:#555;border-color:#888}
+.hcol.sel{outline:1px solid #eee;outline-offset:-1px}.hcol.mid{border-left:1px solid #555}
+.hcol b{position:absolute;left:50%;transform:translateX(-50%);font:600 11px system-ui;color:var(--orange);white-space:nowrap}
+.hlab{display:grid;grid-template-columns:repeat(var(--n),minmax(11px,1fr));gap:1px;min-width:900px;font-size:10px;color:var(--mute);padding-right:2px}
+.hlab span{white-space:nowrap;overflow:visible}.hlab .dname{color:#fff;font-weight:700;font-size:11px}
+.hread{min-height:18px;margin-top:6px;color:#ddd}
+@media(max-width:700px){.hgrid,.hlab{grid-template-columns:repeat(var(--n),13px);min-width:0;width:max-content;padding-right:10px}.hourly{padding-right:10px}}
 #addfav{font:15px system-ui,sans-serif;padding:9px 12px;border-radius:8px;border:1px solid #555;background:#222;color:#fff;max-width:100%}
 </style>
 <header><button id="back" type="button">‹ Back</button><h1><img src="logo.svg?v=goggles" alt="" width="44" height="44" style="vertical-align:middle;border-radius:10px;margin-right:10px">OpenSource Snow</h1><small>Inches. Past 15 days include today: reported snowfall where we have it, otherwise a model hindcast (not measured). Forecast: for resorts we track on OpenSnow, the 1-5, 6-10 and 11-15 day totals are OpenSnow's, split into days using our model blend (NBM, HRRR, ECMWF). Elsewhere it is our blend alone. Past day 7 is low confidence.</small></header>
@@ -173,6 +184,43 @@ function ratio(t,wind){
   const windCut=1-Math.min(.3,Math.max(0,(wind??0)-15)*.012); // wind breaks up flakes
   return (x+(y-x)*(t-a)/(b-a))*windCut;
 }
+// Hour by hour for the next 72 hours: bars of snow per hour, so you can see when in the day a storm hits.
+// scale: {date: factor}, so hours add up to the day bars above when those use OpenSnow's totals
+const HOURS=72;
+const clock=t=>{const h=+t.slice(11,13);return (h%12||12)+(h<12?' AM':' PM')};
+const wkday=t=>new Date(t.slice(0,10)+'T12:00').toLocaleDateString('en-US',{weekday:'short'});
+function hourly(all,scale,zone){
+  const nowKey=new Date().toLocaleString('sv-SE',{timeZone:tz}).slice(0,13).replace(' ','T');
+  const start=all.findIndex(x=>x.t.startsWith(nowKey));
+  if(start<0)return '';
+  const hrs=all.slice(start,start+HOURS).map(x=>{const k=scale[x.t.slice(0,10)]??1;return {...x,snow:x.snow==null?null:x.snow*k}});
+  if(!hrs.some(x=>x.snow!=null))return '';
+  const total=sum(hrs.map(x=>x.snow))||0;
+  const max=Math.max(.5,...hrs.map(x=>x.snow||0));
+  const peak=hrs.reduce((a,b)=>(b.snow||0)>(a.snow||0)?b:a,hrs[0]);
+  // the main snowy stretch: hours with 0.1"+ an hour, joined across gaps of up to 2 hours; keep the snowiest one
+  let runs=[],cur=null,gap=0;
+  hrs.forEach((x,i)=>{if((x.snow||0)>=.1){if(cur&&gap<=2)cur.end=i;else runs.push(cur={start:i,end:i});gap=0}else gap++});
+  for(const r of runs)r.snow=sum(hrs.slice(r.start,r.end+1).map(x=>x.snow));
+  const main=runs.sort((a,b)=>b.snow-a.snow)[0];
+  const when=(a,b)=>{const x=hrs[a].t,end=new Date(Date.parse(hrs[b].t+'Z')+36e5).toISOString().slice(0,16);
+    const to=(a===0||wkday(end)!==wkday(x)?wkday(end)+' ':'')+clock(end);
+    return a===0?'snowing now, mostly through '+to:'mostly '+wkday(x)+' '+clock(x)+' – '+to};
+  const head=total<.5?'little or no snow in the next 3 days':`${inch(total)} in the next 3 days`+(main&&main.snow>=.5?', '+when(main.start,main.end):'');
+  const fmt=v=>v==null?'–':v<.05?'0':v.toFixed(1);
+  const cols=hrs.map((x,i)=>{const v=x.snow||0,rain=v<.05&&(x.liq||0)>=.01;
+    return `<div class="hcol${v>=1?' hi':''}${rain?' rain':''}${x.t.endsWith('T00:00')&&i?' mid':''}" data-i="${i}" data-tip="${wkday(x.t)} ${clock(x.t)}: ${rain?'rain or mixed, ':''}${fmt(x.snow)}&quot; snow, ${x.temp==null?'–':Math.round(x.temp)}°F">${x===peak&&v>=.3?`<b style="bottom:${v/max*80+4}px">${v.toFixed(1)}</b>`:''}<i style="height:${rain?3:v/max*80}px"></i></div>`}).join('');
+  // labels: day name at midnight (and at the start), clock every 3 hours, temperature every 3 hours
+  const labs=hrs.map((x,i)=>{const h=+x.t.slice(11,13);
+    return `<span class="${h===0||i===0?'dname':''}">${h===0||i===0?wkday(x.t):''}</span>`}).join('');
+  const ticks=hrs.map(x=>{const h=+x.t.slice(11,13);return `<span>${h%3?'':h===0?'12a':h===12?'12p':(h%12)+(h<12?'a':'p')}</span>`}).join('');
+  const temps=hrs.map(x=>{const h=+x.t.slice(11,13);return `<span>${h%3||x.temp==null?'':Math.round(x.temp)+'°'}</span>`}).join('');
+  const rained=hrs.some(x=>(x.snow||0)<.05&&(x.liq||0)>=.01);
+  return `<details class="hourly"><summary><b>Hour by hour:</b> ${head}${peak.snow>=.3?` • heaviest ${wkday(peak.t)} ${clock(peak.t)} (${peak.snow.toFixed(1)}"/hr)`:''}</summary>
+<div class="scroll hscroll" style="--n:${hrs.length}"><div class="hgrid">${cols}</div><div class="hlab">${labs}</div><div class="hlab">${ticks}</div><div class="hlab">${temps}</div></div>
+<div class="hread">Tap or point at an hour for details.</div>
+<small>Inches of snow per hour from our model blend${Object.keys(scale).length?", scaled so each day's hours add up to that day's bar above":''}. Orange = 1"+ an hour${rained?', gray = rain or mix':''}. Times ${zone||tz}; bottom row is temperature.</small></details>`;
+}
 async function forecast(r){
   const j=(await get(`https://api.open-meteo.com/v1/forecast?latitude=${r.lat}&longitude=${r.lon}&elevation=${r.elev}&daily=snowfall_sum&hourly=precipitation,temperature_2m,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&models=${Object.keys(models)}&past_days=15&forecast_days=16&timezone=${tz}&precipitation_unit=inch`));
   const d=j.daily,h=j.hourly;
@@ -187,11 +235,23 @@ async function forecast(r){
   const mean=(keys,i,src=adj)=>{let t=0,w=0;for(const k of keys){const v=src[k][i];if(v!=null){const wk=WEIGHT[k]??1;t+=v*wk;w+=wk}}return w?t/w:null};
   const avg=d.time.map((_,i)=>(mean(Object.keys(best),i)??mean(['gfs_seamless'],i))*(i>=25?LONG_RANGE:1)); // index 25+ = forecast days 11-15
   rows.unshift({n:'Blend',v:avg,c:'avg'});
+  // hour by hour: the same blend as the daily totals (same models and weights for each day), so a day's hours add up to its bar
+  const hours=[];
+  d.time.forEach((_,i)=>{
+    let keys=Object.keys(best).filter(k=>adj[k][i]!=null);
+    if(!keys.length&&adj.gfs_seamless[i]!=null)keys=['gfs_seamless'];
+    for(let n=i*24;n<i*24+24;n++){
+      let s=0,q=0,tt=0,w=0;
+      for(const k of keys){const wk=WEIGHT[k]??1,p=h['precipitation_'+k][n],t=h['temperature_2m_'+k][n];
+        s+=p*ratio(t,h['wind_speed_10m_'+k][n])*wk;q+=p*wk;tt+=t*wk;w+=wk}
+      hours.push({t:h.time[n],snow:w?s/w*(i>=25?LONG_RANGE:1):null,liq:w?q/w:null,temp:w?tt/w:null});
+    }
+  });
   const raw=Object.fromEntries(Object.keys(models).map(k=>[k,d['snowfall_sum_'+k]]));
   rows.push({n:'Unadjusted blend',v:d.time.map((_,i)=>mean(Object.keys(best),i,raw)??mean(['gfs_seamless'],i,raw))});
   const table=`<details><summary>Compare models</summary><div class="wrap"><table><tr><th>Model</th>${d.time.slice(15).map(t=>`<th>${+t.slice(5,7)}/${+t.slice(8)}</th>`).join('')}</tr>`+
    rows.map(r=>`<tr class="${r.c||''}"><td>${r.n}</td>${r.v.slice(15).map(x=>`<td>${f(x)}</td>`).join('')}</tr>`).join('')+'</table></div></details>';
-  return {past:avg.slice(1,16),avg:avg.slice(15),table};
+  return {past:avg.slice(1,16),avg:avg.slice(15),table,hours,zone:j.timezone_abbreviation||''};
 }
 const pick=document.getElementById('region');
 let loading=0,current='resorts';
@@ -227,6 +287,10 @@ async function show(key){
     const matched=!!totals&&(nx.start===today||nx.start===day(today,1));
     let next=t.avg.slice(off,off+15);
     if(matched)next=matchTotals(next,totals);
+    // hourly bars follow the day bars: scale each day's hours by (shown total / our model total)
+    const scale={};
+    if(matched)for(let k=0;k<4;k++){const i=k-off;if(i<0)continue;const m=t.avg[k];if(m>.05&&next[i]!=null)scale[day(today,k)]=next[i]/m}
+    const hourHtml=t.hours?hourly(t.hours,scale,t.zone):'';
     // resort report (from update.py) still drives the Last 24 Hours box
     const now=(reports[r.name]||{})[today];
     // past days, best source first: OpenSnow history, resort report, then the model hindcast
@@ -241,7 +305,7 @@ async function show(key){
     const el=`<section class="card" data-name="${r.name}"><h2>${logo(r.name)}${title(r.name)}${IKON.has(r.name)?' <small style="font-size:11px;border:1px solid #666;border-radius:6px;padding:1px 6px;vertical-align:middle">Ikon</small>':''}${star(r.name)}</h2><small class="sub">${Math.round(r.elev*3.28084).toLocaleString()} ft • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label}</small><small class="meta">${SITES[r.name]?`<a href="https://www.${SITES[r.name]}" style="color:#3b97dd">${SITES[r.name]} ↗</a> • `:''}${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point • ${r.state||STATES[(r.site||'').split(':')[1]]||region.label} ${o.text?'• '+o.text:'• no nearby SNOTEL'} • ${src}${matched?` • next 5-day totals from OpenSnow (${nx.updated}), split by day with our model`:' • next days from our model'}</small>
 <div class="scroll"><div class="tl">${side(t.past,-14,['Prev 11-15 Days','Prev 6-10 Days','Prev 1-5 Days'])}
 <div class="now"><b>Last 24 Hours</b><strong>${inch(now?now.snow24:hist[today]??o.last)}</strong><small>${now?now.time+'<br>Resort reported':hist[today]!=null?today+'<br>Reported':o.asOf+'<br>SNOTEL'}</small></div>
-${side(next,off,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${snotelPast?`<div class="scroll extra" style="margin-top:10px"><small>Our model estimate for the same past days (compare with SNOTEL above)</small>${side(modelPast,-14,['11-15 days ago','6-10 days ago','1-5 days ago'])}</div>`:''}${t.table}</section>`;
+${side(next,off,['Next 1-5 Days','Next 6-10 Days','Next 11-15 Days'])}</div></div>${snotelPast?`<div class="scroll extra" style="margin-top:10px"><small>Our model estimate for the same past days (compare with SNOTEL above)</small>${side(modelPast,-14,['11-15 days ago','6-10 days ago','1-5 days ago'])}</div>`:''}${hourHtml}${t.table}</section>`;
     return {el,ikon:IKON.has(r.name),next5:sum(next.slice(0,5))??-1};
   }));
   if(run===loading){
@@ -278,12 +342,18 @@ function route(){
   const one=cards.find(c=>c.dataset.name===name);
   document.body.classList.toggle('detail',!!one);
   for(const c of cards)c.hidden=!!one&&c!==one;
-  if(one)tlX=null; // a resort page starts on "Last 24 Hours"
+  if(one){tlX=null; // a resort page starts on "Last 24 Hours"
+    const h=one.querySelector('details.hourly');if(h)h.open=true}
   lineUp();
   if(one){opened=true;scrollTo(0,0)}else if(opened){opened=false;scrollTo(0,listY)}
 }
 addEventListener('hashchange',route);
 document.addEventListener('click',e=>{if(e.target.closest('.card h2 a'))listY=scrollY});
+// hour-by-hour readout: tap (phone) or point (desktop) at a bar
+function hourTip(e){const c=e.target.closest('.hcol');if(!c)return;const box=c.closest('.hourly');
+  for(const x of box.querySelectorAll('.hcol.sel'))x.classList.remove('sel');c.classList.add('sel');
+  box.querySelector('.hread').textContent=c.dataset.tip}
+document.addEventListener('click',hourTip);document.addEventListener('mouseover',hourTip);
 document.getElementById('back').onclick=()=>{if(history.length>1)history.back();else location.hash=''};
 for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
 let saved;try{saved=localStorage.getItem('region')}catch{}
