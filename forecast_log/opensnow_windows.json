@@ -7117,5 +7117,107 @@
    6,
    8
   ]
+ },
+ "2027-01-01_0125": {
+  "Alta": [
+   41,
+   29,
+   22
+  ],
+  "Arapahoe Basin": [
+   9,
+   6,
+   7
+  ],
+  "Aspen Snowmass": [
+   11,
+   8,
+   9
+  ],
+  "Beaver Mountain": [
+   23,
+   21,
+   14
+  ],
+  "Big Sky": [
+   6,
+   7,
+   6
+  ],
+  "Brian Head": [
+   21,
+   11,
+   14
+  ],
+  "Brighton": [
+   39,
+   28,
+   20
+  ],
+  "Copper Mountain": [
+   9,
+   6,
+   8
+  ],
+  "Deer Valley": [
+   29,
+   21,
+   16
+  ],
+  "Gold Basin (La Sals)": [
+   10,
+   7,
+   11
+  ],
+  "Jackson Hole": [
+   18,
+   18,
+   11
+  ],
+  "Mammoth Mountain": [
+   74,
+   28,
+   39
+  ],
+  "Palisades Tahoe": [
+   51,
+   47,
+   55
+  ],
+  "Park City": [
+   31,
+   23,
+   17
+  ],
+  "Snowbasin": [
+   25,
+   23,
+   18
+  ],
+  "Snowbird": [
+   40,
+   29,
+   22
+  ],
+  "Solitude": [
+   37,
+   27,
+   20
+  ],
+  "Steamboat": [
+   16,
+   16,
+   14
+  ],
+  "Sundance": [
+   20,
+   16,
+   14
+  ],
+  "Winter Park": [
+   9,
+   8,
+   9
+  ]
  }
 }
